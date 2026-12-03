@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Control en primera persona: caminar, mirar con el ratón (o el stick derecho)
-/// e interactuar con lo que hay delante de la cámara.
+/// Control en primera persona: caminar, mirar con el ratón (o el stick derecho),
+/// saltar (cuando se desbloquea) e interactuar con lo que hay delante de la cámara.
 /// Usa las acciones del Input System del proyecto (InputSystem_Actions, mapa "Player").
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
@@ -19,8 +19,20 @@ public class JugadorPrimeraPersona : MonoBehaviour
     [Tooltip("Si se deja vacío, se usa la cámara hija del jugador.")]
     public Transform camaraJugador;
 
+    [Header("Salto")]
+    [Tooltip("El salto empieza bloqueado; lo desbloquea la secuencia de la sombra.")]
+    public bool puedeSaltar = false;
+    public float alturaSalto = 1.3f;
+
+    [Header("Muerte")]
+    [Tooltip("Si el jugador cae por debajo de esta altura, muere.")]
+    public float alturaMuerte = -6f;
+
     [Header("Interacción")]
     public float distanciaInteraccion = 2.5f;
+
+    /// <summary>Si es true, el jugador no puede moverse, mirar ni interactuar (escenas scriptadas).</summary>
+    public bool Bloqueado { get; set; }
 
     CharacterController controller;
     SistemaCordura sistemaCordura;
@@ -28,7 +40,7 @@ public class JugadorPrimeraPersona : MonoBehaviour
     float rotacionVertical;
     float velocidadCaida;
 
-    InputAction accionMover, accionMirar, accionInteractuar, accionCorrer;
+    InputAction accionMover, accionMirar, accionInteractuar, accionCorrer, accionSaltar;
 
     void Awake()
     {
@@ -54,6 +66,7 @@ public class JugadorPrimeraPersona : MonoBehaviour
         accionMirar = acciones.FindAction("Player/Look", true);
         accionInteractuar = acciones.FindAction("Player/Interact", true);
         accionCorrer = acciones.FindAction("Player/Sprint", true);
+        accionSaltar = acciones.FindAction("Player/Jump", true);
     }
 
     void OnEnable()
@@ -62,11 +75,20 @@ public class JugadorPrimeraPersona : MonoBehaviour
         accionMirar?.Enable();
         accionInteractuar?.Enable();
         accionCorrer?.Enable();
+        accionSaltar?.Enable();
         BloquearCursor(true);
     }
 
     void Update()
     {
+        if (hud != null && hud.JuegoTerminado) return;
+
+        if (transform.position.y < alturaMuerte)
+        {
+            if (hud != null) hud.MostrarMuerte("Caíste al vacío.");
+            return;
+        }
+
         // Escape suelta el cursor; un clic lo vuelve a capturar.
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !EstaLeyendo())
             BloquearCursor(false);
@@ -83,12 +105,35 @@ public class JugadorPrimeraPersona : MonoBehaviour
             return;
         }
 
+        if (Bloqueado)
+        {
+            if (hud != null) hud.MostrarAviso(null);
+            AplicarGravedad(Vector3.zero);
+            return;
+        }
+
         Mirar();
         Mover();
         DetectarInteraccion();
     }
 
     bool EstaLeyendo() => hud != null && hud.LecturaAbierta;
+
+    /// <summary>Gira suavemente el cuerpo y la cámara para mirar hacia un punto.</summary>
+    public void ApuntarHacia(Vector3 punto, float rapidez)
+    {
+        if (camaraJugador == null) return;
+        Vector3 dir = punto - camaraJugador.position;
+        if (dir.sqrMagnitude < 0.0001f) return;
+
+        float k = 1f - Mathf.Exp(-rapidez * Time.deltaTime);
+        float yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, yaw, 0f), k);
+
+        float pitch = -Mathf.Atan2(dir.y, new Vector2(dir.x, dir.z).magnitude) * Mathf.Rad2Deg;
+        rotacionVertical = Mathf.Clamp(Mathf.Lerp(rotacionVertical, pitch, k), -80f, 80f);
+        camaraJugador.localRotation = Quaternion.Euler(rotacionVertical, 0f, 0f);
+    }
 
     void Mirar()
     {
@@ -108,6 +153,10 @@ public class JugadorPrimeraPersona : MonoBehaviour
         Vector2 entrada = accionMover.ReadValue<Vector2>();
         float rapidez = accionCorrer.IsPressed() ? velocidadCorrer : velocidad;
         Vector3 mover = (transform.right * entrada.x + transform.forward * entrada.y) * rapidez;
+
+        if (puedeSaltar && controller.isGrounded && accionSaltar.WasPressedThisFrame())
+            velocidadCaida = Mathf.Sqrt(2f * alturaSalto * -Physics.gravity.y);
+
         AplicarGravedad(mover);
     }
 

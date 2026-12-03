@@ -18,12 +18,16 @@ public class ObjetoInteractuable : MonoBehaviour
     [Tooltip("Sonido que se reproduce la primera vez que se usa.")]
     public AudioClip sonido;
 
+    /// <summary>Se dispara la primera vez que el jugador usa este objeto.</summary>
+    public event System.Action<ObjetoInteractuable> AlUsar;
+
     bool usado;
 
     public void Interactuar(SistemaCordura sistemaCordura)
     {
         if (usado) return;
         usado = true;
+        AlUsar?.Invoke(this);
 
         if (sonido != null)
             AudioSource.PlayClipAtPoint(sonido, transform.position);
