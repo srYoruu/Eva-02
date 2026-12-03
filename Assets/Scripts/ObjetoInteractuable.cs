@@ -1,18 +1,36 @@
 using UnityEngine;
 
+/// <summary>
+/// Algo que el jugador puede mirar y usar con E.
+/// Necesita un collider (en este objeto o en un hijo) para que el rayo del jugador lo encuentre.
+/// </summary>
 public class ObjetoInteractuable : MonoBehaviour
 {
     [Header("Interacción")]
     public string mensajeAlMirar = "Presiona E para interactuar";
+    [Tooltip("Si tiene texto, se muestra en pantalla completa al interactuar (por ejemplo, una nota).")]
+    [TextArea(2, 6)] public string textoLectura;
+
+    [Header("Efectos (solo la primera vez)")]
     public float cambioCordura;
     public bool agregarRecuerdo;
     public string descripcionRecuerdo;
+    [Tooltip("Sonido que se reproduce la primera vez que se usa.")]
+    public AudioClip sonido;
+
+    bool usado;
 
     public void Interactuar(SistemaCordura sistemaCordura)
     {
+        if (usado) return;
+        usado = true;
+
+        if (sonido != null)
+            AudioSource.PlayClipAtPoint(sonido, transform.position);
+
         if (sistemaCordura == null)
         {
-            Debug.LogWarning("No se puede interactuar: falta el SistemaCordura.", this);
+            Debug.LogWarning("Falta el SistemaCordura en el jugador: no se aplican cordura ni recuerdos.", this);
             return;
         }
 
