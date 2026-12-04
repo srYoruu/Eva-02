@@ -23,6 +23,9 @@ public class ObjetoInteractuable : MonoBehaviour
 
     bool usado;
 
+    /// <summary>True después del primer uso.</summary>
+    public bool Usado => usado;
+
     public void Interactuar(SistemaCordura sistemaCordura)
     {
         if (usado) return;

@@ -37,6 +37,9 @@ public class SecuenciaTerror : MonoBehaviour
 
     [Header("Derrumbe")]
     public float esperaAntesDelDerrumbe = 1f;
+    [Tooltip("Misión del salto: segundos para cruzar la grieta y llegar a la zona segura.")]
+    public float tiempoMisionSalto = 15f;
+    public SistemaMisiones misiones;
 
     InputAction accionReaccion;
     bool iniciada;
@@ -106,7 +109,19 @@ public class SecuenciaTerror : MonoBehaviour
 
         jugador.puedeSaltar = true;
         jugador.Bloqueado = false;
-        hud.MostrarMensajeGrande("Habilidad desbloqueada: SALTAR  [Espacio]\n¡Corre (Shift) y salta la grieta!", 4f);
+        const string anuncioSalto = "Habilidad desbloqueada: SALTAR  [Espacio]\nMisión: ¡corre (Shift) y salta la grieta!";
+        if (misiones != null)
+        {
+            // La misión del salto: llegar a la zona segura antes de que se acabe el tiempo
+            misiones.Iniciar("salta la grieta y escapa del derrumbe", tiempoMisionSalto,
+                             () => jugador.transform.position.z < suelo.BordeSeguroZ && jugador.EnSuelo,
+                             "El suelo se derrumbó contigo.", inmediata: true,
+                             anuncio: anuncioSalto + $" ({tiempoMisionSalto:0} s)");
+        }
+        else
+        {
+            hud.MostrarMensajeGrande(anuncioSalto, 4f);
+        }
         yield return suelo.DerrumbarResto();
 
         if (!hud.JuegoTerminado)
