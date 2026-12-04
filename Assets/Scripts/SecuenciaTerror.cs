@@ -21,6 +21,8 @@ public class SecuenciaTerror : MonoBehaviour
     public SueloColapsable suelo;
     public Light luzPrincipal;
     public LuzParpadeante parpadeoLuz;
+    [Tooltip("Las sombras perseguidoras se pausan durante toda la secuencia.")]
+    public DirectorSombras director;
 
     [Header("Ataque de la sombra")]
     public float esperaAntesDelAtaque = 1.5f;
@@ -35,6 +37,9 @@ public class SecuenciaTerror : MonoBehaviour
 
     [Header("Derrumbe")]
     public float esperaAntesDelDerrumbe = 1f;
+    [Tooltip("Misión del salto: segundos para cruzar la grieta y llegar a la zona segura.")]
+    public float tiempoMisionSalto = 15f;
+    public SistemaMisiones misiones;
 
     InputAction accionReaccion;
     bool iniciada;
@@ -59,7 +64,14 @@ public class SecuenciaTerror : MonoBehaviour
     {
         if (iniciada) return;
         iniciada = true;
-        StartCoroutine(Secuencia());
+        StartCoroutine(SecuenciaConPausa());
+    }
+
+    IEnumerator SecuenciaConPausa()
+    {
+        if (director != null) director.Pausado = true;
+        yield return Secuencia();
+        if (director != null) director.Pausado = false;
     }
 
     IEnumerator Secuencia()
@@ -97,7 +109,19 @@ public class SecuenciaTerror : MonoBehaviour
 
         jugador.puedeSaltar = true;
         jugador.Bloqueado = false;
-        hud.MostrarMensajeGrande("Habilidad desbloqueada: SALTAR  [Espacio]\n¡Corre (Shift) y salta la grieta!", 4f);
+        const string anuncioSalto = "Habilidad desbloqueada: SALTAR  [Espacio]\nMisión: ¡corre (Shift) y salta la grieta!";
+        if (misiones != null)
+        {
+            // La misión del salto: llegar a la zona segura antes de que se acabe el tiempo
+            misiones.Iniciar("salta la grieta y escapa del derrumbe", tiempoMisionSalto,
+                             () => jugador.transform.position.z < suelo.BordeSeguroZ && jugador.EnSuelo,
+                             "El suelo se derrumbó contigo.", inmediata: true,
+                             anuncio: anuncioSalto + $" ({tiempoMisionSalto:0} s)");
+        }
+        else
+        {
+            hud.MostrarMensajeGrande(anuncioSalto, 4f);
+        }
         yield return suelo.DerrumbarResto();
 
         if (!hud.JuegoTerminado)
@@ -111,6 +135,7 @@ public class SecuenciaTerror : MonoBehaviour
         Vector3 inicio = new Vector3(Mathf.Clamp(pj.x, -12f, 12f), 0f, pj.z - distanciaAparicion);
         Vector3 fin = new Vector3(pj.x, 0f, pj.z - 1.1f);
         sombra.Aparecer(inicio, pj);
+        SonidosJuego.Reproducir(SonidosJuego.Evento.Grito);
         hud.MostrarReaccion("¡LA SOMBRA ATACA!", "Pulsa E cuando la marca blanca entre en la zona roja",
                             zonaInicio, zonaFin);
 
@@ -133,7 +158,7 @@ public class SecuenciaTerror : MonoBehaviour
                 }
                 else
                 {
-                    hud.MostrarMuerte("Reaccionaste demasiado pronto. La sombra te alcanzó.");
+                    GestorJuego.Morir("Reaccionaste demasiado pronto. La sombra te alcanzó.");
                     resultado(false);
                 }
                 yield break;
@@ -142,7 +167,7 @@ public class SecuenciaTerror : MonoBehaviour
             if (p >= 1f)
             {
                 hud.OcultarReaccion();
-                hud.MostrarMuerte("No reaccionaste a tiempo. La sombra te alcanzó.");
+                GestorJuego.Morir("No reaccionaste a tiempo. La sombra te alcanzó.");
                 resultado(false);
                 yield break;
             }

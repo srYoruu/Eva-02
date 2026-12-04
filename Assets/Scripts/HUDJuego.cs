@@ -2,16 +2,15 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
-using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
 
 /// <summary>
-/// Crea la interfaz del juego al iniciar: cordura, recuerdos, aviso de interacción,
-/// mensajes, lectura de notas, el panel de reacción rápida y la pantalla de muerte.
-/// Va en el jugador, junto a SistemaCordura. Se arma por código para no depender
-/// de un Canvas en la escena.
+/// Crea la interfaz del juego al iniciar: cordura, recuerdos, habilidades, misión,
+/// avisos, mensajes, lectura de notas, el panel de reacción rápida y las pantallas
+/// de victoria y derrota. Va en el jugador, junto a SistemaCordura. Se arma por
+/// código para no depender de un Canvas en la escena.
 /// </summary>
 public class HUDJuego : MonoBehaviour
 {
@@ -20,9 +19,12 @@ public class HUDJuego : MonoBehaviour
     public Color colorTexto = new Color(0.85f, 0.82f, 0.75f);
     public Color colorTinta = new Color(0.45f, 0.03f, 0.03f);
     public Color colorPeligro = new Color(0.75f, 0.05f, 0.05f);
+    public Color colorEspectral = new Color(0.45f, 0.85f, 1f);
 
     RectTransform raiz;
     TextMeshProUGUI textoAviso;
+    TextMeshProUGUI textoHabilidades;
+    TextMeshProUGUI textoMision;
     GameObject panelLectura;
     TextMeshProUGUI textoLectura;
     TextMeshProUGUI textoGrande;
@@ -32,12 +34,14 @@ public class HUDJuego : MonoBehaviour
     TextMeshProUGUI tituloReaccion, instruccionReaccion;
     RectTransform zonaReaccion, marcaReaccion;
 
-    GameObject panelMuerte;
-    TextMeshProUGUI textoMotivo;
+    GameObject panelMuerte, panelVictoria;
+    TextMeshProUGUI textoMotivo, textoRevelacion;
+    Image filtroVision;
     Image destello;
     Coroutine rutinaDestello;
 
     public bool LecturaAbierta => panelLectura != null && panelLectura.activeSelf;
+    /// <summary>True cuando ya se muestra la pantalla de victoria o de derrota.</summary>
     public bool JuegoTerminado { get; private set; }
 
     void Awake()
@@ -56,15 +60,26 @@ public class HUDJuego : MonoBehaviour
 
         CrearEventSystem();
 
+        // Filtro azulado de la visión espectral (debajo de todo lo demás)
+        filtroVision = CrearImagen(raiz, "FiltroVision", new Color(colorEspectral.r, colorEspectral.g, colorEspectral.b, 0.12f),
+                                   Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+        filtroVision.gameObject.SetActive(false);
+
         // Punto de mira
         var mira = CrearTexto(raiz, "Mira", "·", 48, TextAlignmentOptions.Center,
                               new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40, 40));
         mira.color = new Color(1f, 1f, 1f, 0.5f);
 
+        // Información siempre visible (arriba a la izquierda)
         var cordura = CrearTexto(raiz, "Cordura", "", 30, TextAlignmentOptions.TopLeft,
-                                 new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -30), new Vector2(500, 45));
+                                 new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -30), new Vector2(700, 45));
         var recuerdos = CrearTexto(raiz, "Recuerdos", "", 30, TextAlignmentOptions.TopLeft,
-                                   new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -75), new Vector2(500, 45));
+                                   new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -75), new Vector2(700, 45));
+        textoHabilidades = CrearTexto(raiz, "Habilidades", "Habilidades: ninguna", 26, TextAlignmentOptions.TopLeft,
+                                      new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -125), new Vector2(900, 110));
+        textoMision = CrearTexto(raiz, "Mision", "Misión: recupera tus recuerdos", 26, TextAlignmentOptions.TopLeft,
+                                 new Vector2(0, 1), new Vector2(0, 1), new Vector2(40, -240), new Vector2(900, 80));
+
         var mensaje = CrearTexto(raiz, "MensajeRecuerdo", "", 34, TextAlignmentOptions.Center,
                                  new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -160), new Vector2(1400, 60));
         mensaje.fontStyle = FontStyles.Italic;
@@ -80,7 +95,7 @@ public class HUDJuego : MonoBehaviour
 
         CrearPanelLectura();
         CrearPanelReaccion();
-        CrearPanelMuerte();
+        CrearPantallasFinales();
 
         // Destello a pantalla completa, por encima de todo (no bloquea clics)
         destello = CrearImagen(raiz, "Destello", Color.clear, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -95,15 +110,7 @@ public class HUDJuego : MonoBehaviour
         }
     }
 
-    void Update()
-    {
-        if (!JuegoTerminado || Keyboard.current == null) return;
-        if (Keyboard.current.rKey.wasPressedThisFrame || Keyboard.current.enterKey.wasPressedThisFrame ||
-            Keyboard.current.numpadEnterKey.wasPressedThisFrame)
-            Reiniciar();
-    }
-
-    // ---------- Avisos y mensajes ----------
+    // ---------- Avisos, habilidades y misión ----------
 
     public void MostrarAviso(string texto)
     {
@@ -111,6 +118,24 @@ public class HUDJuego : MonoBehaviour
         if (textoAviso.gameObject.activeSelf != mostrar) textoAviso.gameObject.SetActive(mostrar);
         if (mostrar) textoAviso.text = texto;
     }
+
+    public void MostrarHabilidades(string texto) => textoHabilidades.text = texto;
+
+    /// <summary>Muestra la misión en curso. Con tiempo negativo no se muestra cuenta atrás.</summary>
+    public void MostrarMision(string texto, float segundosRestantes = -1f)
+    {
+        if (segundosRestantes < 0f)
+        {
+            textoMision.text = "Misión: " + texto;
+            textoMision.color = colorTexto;
+            return;
+        }
+        int s = Mathf.CeilToInt(segundosRestantes);
+        textoMision.text = $"Misión: {texto}  —  {s} s";
+        textoMision.color = s <= 10 ? colorPeligro : colorTexto;
+    }
+
+    public void MostrarVision(bool activa) => filtroVision.gameObject.SetActive(activa);
 
     /// <summary>Muestra un texto grande en el centro durante unos segundos.</summary>
     public void MostrarMensajeGrande(string texto, float duracion)
@@ -180,30 +205,44 @@ public class HUDJuego : MonoBehaviour
 
     public void OcultarReaccion() => panelReaccion.SetActive(false);
 
-    // ---------- Muerte ----------
+    // ---------- Victoria y derrota ----------
 
+    /// <summary>Pantalla de derrota. Para morir usa GestorJuego.Morir, que además cambia el estado.</summary>
     public void MostrarMuerte(string motivo)
     {
-        if (JuegoTerminado) return;
-        JuegoTerminado = true;
-
-        MostrarAviso(null);
-        panelLectura.SetActive(false);
-        panelReaccion.SetActive(false);
-        textoGrande.gameObject.SetActive(false);
-
+        if (!PrepararPantallaFinal()) return;
         textoMotivo.text = motivo;
         panelMuerte.SetActive(true);
         Destello(new Color(0.6f, 0f, 0f, 1f), 1.2f);
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
     }
 
-    /// <summary>Vuelve a cargar la escena desde cero.</summary>
+    /// <summary>Pantalla de victoria. Para ganar usa GestorJuego.Ganar.</summary>
+    public void MostrarVictoria(string revelacion)
+    {
+        if (!PrepararPantallaFinal()) return;
+        textoRevelacion.text = revelacion;
+        panelVictoria.SetActive(true);
+        Destello(new Color(0.8f, 0.95f, 1f, 1f), 2f);
+    }
+
+    bool PrepararPantallaFinal()
+    {
+        if (JuegoTerminado) return false;
+        JuegoTerminado = true;
+        MostrarAviso(null);
+        MostrarVision(false);
+        panelLectura.SetActive(false);
+        panelReaccion.SetActive(false);
+        textoGrande.gameObject.SetActive(false);
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        return true;
+    }
+
     public void Reiniciar()
     {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        if (GestorJuego.Instancia != null) GestorJuego.Instancia.Reiniciar();
+        else SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     // ---------- Construcción de la interfaz ----------
@@ -225,7 +264,7 @@ public class HUDJuego : MonoBehaviour
                                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760, 900));
         hoja.rectTransform.localRotation = Quaternion.Euler(0, 0, -2f);
 
-        textoLectura = CrearTexto(hoja.rectTransform, "TextoNota", "", 64, TextAlignmentOptions.Center,
+        textoLectura = CrearTexto(hoja.rectTransform, "TextoNota", "", 52, TextAlignmentOptions.Center,
                                   Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         textoLectura.rectTransform.offsetMin = new Vector2(60, 60);
         textoLectura.rectTransform.offsetMax = new Vector2(-60, -60);
@@ -268,28 +307,38 @@ public class HUDJuego : MonoBehaviour
         panelReaccion.SetActive(false);
     }
 
-    void CrearPanelMuerte()
+    void CrearPantallasFinales()
     {
-        var panel = CrearImagen(raiz, "PanelMuerte", new Color(0f, 0f, 0f, 0.92f),
-                                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-        panelMuerte = panel.gameObject;
+        panelMuerte = CrearPantallaFinal("PanelMuerte", "HAS MUERTO", colorPeligro,
+                                         new Color(0f, 0f, 0f, 0.92f), new Color(0.35f, 0.02f, 0.02f), out textoMotivo);
+        panelVictoria = CrearPantallaFinal("PanelVictoria", "RECORDASTE", colorEspectral,
+                                           new Color(0.01f, 0.02f, 0.04f, 0.94f), new Color(0.08f, 0.2f, 0.3f), out textoRevelacion);
+        textoRevelacion.fontSize = 40;
+        textoRevelacion.rectTransform.sizeDelta = new Vector2(1500, 220);
+        textoRevelacion.rectTransform.anchoredPosition = new Vector2(0, 10);
+    }
+
+    GameObject CrearPantallaFinal(string nombre, string titulo, Color colorTitulo, Color fondo, Color colorBoton,
+                                  out TextMeshProUGUI cuerpo)
+    {
+        var panel = CrearImagen(raiz, nombre, fondo, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         var rt = panel.rectTransform;
 
-        var titulo = CrearTexto(rt, "Titulo", "HAS MUERTO", 120, TextAlignmentOptions.Center,
-                                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 170), new Vector2(1600, 160));
-        titulo.color = colorPeligro;
-        titulo.fontStyle = FontStyles.Bold;
+        var tituloTexto = CrearTexto(rt, "Titulo", titulo, 120, TextAlignmentOptions.Center,
+                                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 210), new Vector2(1600, 160));
+        tituloTexto.color = colorTitulo;
+        tituloTexto.fontStyle = FontStyles.Bold;
 
-        textoMotivo = CrearTexto(rt, "Motivo", "", 38, TextAlignmentOptions.Center,
-                                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(1500, 80));
-        textoMotivo.fontStyle = FontStyles.Italic;
+        cuerpo = CrearTexto(rt, "Texto", "", 38, TextAlignmentOptions.Center,
+                            new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(1500, 120));
+        cuerpo.fontStyle = FontStyles.Italic;
 
-        var boton = CrearImagen(rt, "BotonReiniciar", new Color(0.35f, 0.02f, 0.02f, 1f),
-                                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -110), new Vector2(420, 100));
+        var boton = CrearImagen(rt, "BotonReiniciar", colorBoton,
+                                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -170), new Vector2(420, 100));
         boton.raycastTarget = true;
         var b = boton.gameObject.AddComponent<Button>();
         var colores = b.colors;
-        colores.highlightedColor = new Color(1f, 0.65f, 0.65f);
+        colores.highlightedColor = new Color(1f, 0.75f, 0.75f);
         colores.pressedColor = new Color(0.7f, 0.7f, 0.7f);
         b.colors = colores;
         b.onClick.AddListener(Reiniciar);
@@ -297,10 +346,12 @@ public class HUDJuego : MonoBehaviour
                                   Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
         etiqueta.fontStyle = FontStyles.Bold;
 
-        var pista = CrearTexto(rt, "Pista", "o presiona R / Enter", 26, TextAlignmentOptions.Center,
-                               new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -200), new Vector2(600, 40));
+        var pista = CrearTexto(rt, "Pista", "o presiona R", 26, TextAlignmentOptions.Center,
+                               new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -260), new Vector2(600, 40));
         pista.color = new Color(1f, 1f, 1f, 0.4f);
-        panelMuerte.SetActive(false);
+
+        panel.gameObject.SetActive(false);
+        return panel.gameObject;
     }
 
     Image CrearImagen(RectTransform padre, string nombre, Color color, Vector2 anclaMin, Vector2 anclaMax,
