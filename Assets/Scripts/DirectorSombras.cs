@@ -106,6 +106,8 @@ public class DirectorSombras : MonoBehaviour
         sombra.Configurar(this, jugador);
         copia.GetComponent<SombraAcechante>()?.Mirar(jugador.transform.position);
         sombras.Add(sombra);
+        // Una voz avisa que una sombra te encontró (en 2D: a 12 m en 3D casi no se oiría)
+        SonidosJuego.Reproducir(SonidosJuego.Evento.Aparicion);
         proximaAparicion = Time.time + esperaReaparicion;
         return sombra;
     }

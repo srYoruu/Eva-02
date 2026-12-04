@@ -169,6 +169,7 @@ public class SistemaHabilidades : MonoBehaviour
         destelloListo = Time.time + recargaDestello;
 
         StartCoroutine(AnimarLinterna());
+        SonidosJuego.Reproducir(SonidosJuego.Evento.Destello);
         hud.Destello(new Color(1f, 1f, 0.9f, 0.35f), 0.3f);
 
         if (director == null || jugador.Camara == null) return;

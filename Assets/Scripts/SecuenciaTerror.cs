@@ -135,6 +135,7 @@ public class SecuenciaTerror : MonoBehaviour
         Vector3 inicio = new Vector3(Mathf.Clamp(pj.x, -12f, 12f), 0f, pj.z - distanciaAparicion);
         Vector3 fin = new Vector3(pj.x, 0f, pj.z - 1.1f);
         sombra.Aparecer(inicio, pj);
+        SonidosJuego.Reproducir(SonidosJuego.Evento.Grito);
         hud.MostrarReaccion("¡LA SOMBRA ATACA!", "Pulsa E cuando la marca blanca entre en la zona roja",
                             zonaInicio, zonaFin);
 

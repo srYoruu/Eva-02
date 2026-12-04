@@ -2551,7 +2551,7 @@ AudioSource:
   m_audioClip: {fileID: 8300000, guid: 6d7b42074d0b46a1a982e4034ef75e00, type: 3}
   m_Resource: {fileID: 8300000, guid: 6d7b42074d0b46a1a982e4034ef75e00, type: 3}
   m_PlayOnAwake: 1
-  m_Volume: 0.5
+  m_Volume: 0.3
   m_Pitch: 1
   Loop: 1
   Mute: 0
@@ -9194,6 +9194,75 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &1906230001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1906230002}
+  - component: {fileID: 1906230003}
+  m_Layer: 0
+  m_Name: SonidosJuego
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1906230002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1906230001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.0, y: 0.0, z: 0.0, w: 1.0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1906230003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1906230001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 92314bd0443d474f9b21654927b0df6c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::SonidosJuego
+  cordura: {fileID: 1906180002}
+  gestor: {fileID: 1906200003}
+  musica: {fileID: 1906180022}
+  volumenEfectos: 0.9
+  nota:
+    clip: {fileID: 8300000, guid: a4d85cf08d864638ac5c5a8db8081467, type: 3}
+    volumen: 0.8
+  grito:
+    clip: {fileID: 8300000, guid: 511f588faa794989ba1fde5aaf1aa95c, type: 3}
+    volumen: 0.9
+  aparicion:
+    clip: {fileID: 8300000, guid: 71e06ab0c6504f35b451b14b1541d28c, type: 3}
+    volumen: 0.85
+  derrumbe:
+    clip: {fileID: 8300000, guid: 7cc0dad8ee89400dac3e08f59758c4e1, type: 3}
+    volumen: 1.0
+  muerte:
+    clip: {fileID: 8300000, guid: cfaa12b0a8864e14bdddef195ecb13c0, type: 3}
+    volumen: 0.8
+  victoria:
+    clip: {fileID: 8300000, guid: a18acc263c884a7f867d2edfb6f807f4, type: 3}
+    volumen: 0.75
+  destello:
+    clip: {fileID: 8300000, guid: 8986ba9e5b1f48c09a13d0b43d63a000, type: 3}
+    volumen: 0.6
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -9227,3 +9296,4 @@ SceneRoots:
   - {fileID: 1906220012}
   - {fileID: 1906220020}
   - {fileID: 1906220025}
+  - {fileID: 1906230002}

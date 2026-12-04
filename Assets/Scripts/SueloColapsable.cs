@@ -42,6 +42,7 @@ public class SueloColapsable : MonoBehaviour
     public IEnumerator AbrirGrieta()
     {
         Derrumbandose = true;
+        SonidosJuego.Reproducir(SonidosJuego.Evento.Derrumbe);
         for (int i = 0; i < Mathf.Min(losasGrieta, losas.Length); i++)
             StartCoroutine(Caer(losas[i]));
         yield return new WaitForSeconds(tiempoTemblor + 0.4f);

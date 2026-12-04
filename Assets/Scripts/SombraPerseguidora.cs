@@ -87,6 +87,7 @@ public class SombraPerseguidora : MonoBehaviour
     void Atrapar()
     {
         if (jugador != null && (jugador.Bloqueado || (director != null && director.Pausado))) return;
+        SonidosJuego.Reproducir(SonidosJuego.Evento.Grito);
         GestorJuego.Morir("Una sombra te tocó.");
     }
 
