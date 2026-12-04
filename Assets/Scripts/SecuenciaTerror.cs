@@ -21,6 +21,8 @@ public class SecuenciaTerror : MonoBehaviour
     public SueloColapsable suelo;
     public Light luzPrincipal;
     public LuzParpadeante parpadeoLuz;
+    [Tooltip("Las sombras perseguidoras se pausan durante toda la secuencia.")]
+    public DirectorSombras director;
 
     [Header("Ataque de la sombra")]
     public float esperaAntesDelAtaque = 1.5f;
@@ -59,7 +61,14 @@ public class SecuenciaTerror : MonoBehaviour
     {
         if (iniciada) return;
         iniciada = true;
-        StartCoroutine(Secuencia());
+        StartCoroutine(SecuenciaConPausa());
+    }
+
+    IEnumerator SecuenciaConPausa()
+    {
+        if (director != null) director.Pausado = true;
+        yield return Secuencia();
+        if (director != null) director.Pausado = false;
     }
 
     IEnumerator Secuencia()

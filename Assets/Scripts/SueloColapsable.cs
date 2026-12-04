@@ -23,9 +23,25 @@ public class SueloColapsable : MonoBehaviour
 
     readonly HashSet<Transform> enCaida = new HashSet<Transform>();
 
+    /// <summary>Coordenada z donde empieza el suelo que se derrumba: por debajo es zona segura.</summary>
+    public float BordeSeguroZ { get; private set; }
+    /// <summary>True desde que empieza el derrumbe.</summary>
+    public bool Derrumbandose { get; private set; }
+
+    void Awake()
+    {
+        BordeSeguroZ = float.MaxValue;
+        foreach (var losa in losas)
+        {
+            var c = losa != null ? losa.GetComponent<Collider>() : null;
+            if (c != null) BordeSeguroZ = Mathf.Min(BordeSeguroZ, c.bounds.min.z);
+        }
+    }
+
     /// <summary>Derrumba las losas de la grieta y espera a que caigan.</summary>
     public IEnumerator AbrirGrieta()
     {
+        Derrumbandose = true;
         for (int i = 0; i < Mathf.Min(losasGrieta, losas.Length); i++)
             StartCoroutine(Caer(losas[i]));
         yield return new WaitForSeconds(tiempoTemblor + 0.4f);
