@@ -133,7 +133,7 @@ public class SecuenciaTerror : MonoBehaviour
                 }
                 else
                 {
-                    hud.MostrarMuerte("Reaccionaste demasiado pronto. La sombra te alcanzó.");
+                    GestorJuego.Morir("Reaccionaste demasiado pronto. La sombra te alcanzó.");
                     resultado(false);
                 }
                 yield break;
@@ -142,7 +142,7 @@ public class SecuenciaTerror : MonoBehaviour
             if (p >= 1f)
             {
                 hud.OcultarReaccion();
-                hud.MostrarMuerte("No reaccionaste a tiempo. La sombra te alcanzó.");
+                GestorJuego.Morir("No reaccionaste a tiempo. La sombra te alcanzó.");
                 resultado(false);
                 yield break;
             }

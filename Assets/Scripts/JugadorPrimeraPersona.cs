@@ -40,7 +40,14 @@ public class JugadorPrimeraPersona : MonoBehaviour
     float rotacionVertical;
     float velocidadCaida;
 
-    InputAction accionMover, accionMirar, accionInteractuar, accionCorrer, accionSaltar;
+    InputAction accionMover, accionMirar, accionInteractuar, accionCorrer, accionSaltar, accionCancelar, accionClic;
+
+    /// <summary>Transform de la cámara del jugador.</summary>
+    public Transform Camara => camaraJugador;
+    /// <summary>True si el jugador está apoyado en el suelo.</summary>
+    public bool EnSuelo => controller != null && controller.isGrounded;
+
+    static bool JuegoTerminado() => GestorJuego.Instancia != null && !GestorJuego.Instancia.Jugando;
 
     void Awake()
     {
@@ -67,6 +74,8 @@ public class JugadorPrimeraPersona : MonoBehaviour
         accionInteractuar = acciones.FindAction("Player/Interact", true);
         accionCorrer = acciones.FindAction("Player/Sprint", true);
         accionSaltar = acciones.FindAction("Player/Jump", true);
+        accionCancelar = acciones.FindAction("UI/Cancel");
+        accionClic = acciones.FindAction("UI/Click");
     }
 
     void OnEnable()
@@ -76,30 +85,32 @@ public class JugadorPrimeraPersona : MonoBehaviour
         accionInteractuar?.Enable();
         accionCorrer?.Enable();
         accionSaltar?.Enable();
+        accionCancelar?.Enable();
+        accionClic?.Enable();
         BloquearCursor(true);
     }
 
     void Update()
     {
-        if (hud != null && hud.JuegoTerminado) return;
+        if (JuegoTerminado()) return;
 
         if (transform.position.y < alturaMuerte)
         {
-            if (hud != null) hud.MostrarMuerte("Caíste al vacío.");
+            GestorJuego.Morir("Caíste al vacío.");
             return;
         }
 
-        // Escape suelta el cursor; un clic lo vuelve a capturar.
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame && !EstaLeyendo())
+        // Escape (UI/Cancel) suelta el cursor; un clic (UI/Click) lo vuelve a capturar.
+        bool cancelar = accionCancelar != null && accionCancelar.WasPressedThisFrame();
+        if (cancelar && !EstaLeyendo())
             BloquearCursor(false);
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame && Cursor.lockState != CursorLockMode.Locked)
+        if (accionClic != null && accionClic.WasPressedThisFrame() && Cursor.lockState != CursorLockMode.Locked)
             BloquearCursor(true);
 
         if (EstaLeyendo())
         {
             // Mientras se lee una nota el jugador no se mueve; E o Escape la cierran.
-            bool cerrar = accionInteractuar.WasPressedThisFrame() ||
-                          (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame);
+            bool cerrar = accionInteractuar.WasPressedThisFrame() || cancelar;
             if (cerrar) hud.CerrarLectura();
             AplicarGravedad(Vector3.zero);
             return;
